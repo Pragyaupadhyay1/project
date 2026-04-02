@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>MedSafe AI | Prescription Safety Analyzer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app-container">
+  <div class="header">
+    <h1>🧠 MedSafe AI · Prescription Guardian</h1>
+    <div class="badge">Phi-2 LLM · TrOCR · OpenFDA · RxNorm · FDA FAERS</div>
+  </div>
+
+  <div class="step-progress" id="step-progress">
+    <div class="step active" id="prog-1"><div class="step-num">1</div><span>Patient</span></div>
+    <div class="step" id="prog-2"><div class="step-num">2</div><span>Prescription</span></div>
+    <div class="step" id="prog-3"><div class="step-num">3</div><span>History</span></div>
+    <div class="step" id="prog-4"><div class="step-num">4</div><span>Analysis</span></div>
+  </div>
+
+  <div id="page-analyzer" class="page active">
+
+    <!-- STEP 1 -->
+    <div id="step-1" class="step-card active-step">
+      <h2>📋 Step 1: Patient Registration</h2>
+      <div class="step-desc">Enter patient details — age and weight are used by Phi-2 for age-group specific dosing analysis</div>
+      <form id="step1Form">
+        <div class="form-group"><label>Full name</label><input type="text" id="p-name" placeholder="e.g. John Carter"><div class="error-msg" id="err-name"></div></div>
+        <div class="form-group"><label>Phone number</label><input type="tel" id="p-phone" placeholder="+91 98765 43210"><div class="error-msg" id="err-phone"></div></div>
+        <div class="form-group"><label>Age (years)</label><input type="number" id="p-age" placeholder="35"><div class="error-msg" id="err-age"></div></div>
+        <div class="form-group"><label>Weight (kg)</label><input type="number" id="p-weight" placeholder="70"><div class="error-msg" id="err-weight"></div></div>
+        <button type="submit">Continue →</button>
+      </form>
+    </div>
+
+    <!-- STEP 2 -->
+    <div id="step-2" class="step-card" style="display:none;">
+      <h2>💊 Step 2: Prescription Input</h2>
+      <div class="step-desc">Upload a photo of the prescription — <strong>TrOCR</strong> (Microsoft's handwriting transformer) will read the doctor's writing. Or enter manually.</div>
+
+      <div class="ai-pill">🤖 TrOCR · microsoft/trocr-large-handwritten · Transformer-based OCR</div>
+
+      <div id="upload-zone" class="upload-zone">
+        <div id="upload-content">
+          <div style="font-size:2.5rem">📸</div>
+          <p style="margin-top: 8px; font-weight: 500;">Tap to upload prescription image</p>
+          <small>JPG, PNG — TrOCR reads doctor's handwriting via transformer model</small>
+        </div>
+        <div id="scan-loading" class="hidden scan-animation">
+          <div class="spinner"></div>
+          <p>🤖 TrOCR is reading the handwriting...</p>
+          <small>Microsoft TrOCR transformer — trained on handwritten medical text</small>
+        </div>
+      </div>
+      <input type="file" id="prescription-file" accept="image/*" style="display:none;">
+      <div id="scan-banner" class="scan-banner hidden"></div>
+      <div id="manual-entry" class="hidden">
+        <div class="form-group"><label>💊 Drug name</label><input type="text" id="drug-name" placeholder="e.g. Amoxicillin"><div class="error-msg" id="err-drug"></div></div>
+        <div class="form-group"><label>⚖️ Dosage (e.g., 500mg)</label><input type="text" id="drug-dosage" placeholder="500mg"><div class="error-msg" id="err-dosage"></div></div>
+        <div class="flex-buttons">
+          <button type="button" id="resetScanBtn" class="btn-secondary">↺ Retake / New Upload</button>
+          <button type="button" id="confirmPrescBtn" class="btn-primary">Confirm & Continue →</button>
+        </div>
+      </div>
+      <div id="scan-footer" class="flex-buttons">
+        <button type="button" id="enterManuallyBtn" class="btn-secondary">✍️ Enter manually instead</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div id="step-3" class="step-card" style="display:none;">
+      <h2>📝 Step 3: Medical History</h2>
+      <div class="step-desc">This is sent to <strong>Phi-2 LLM</strong> along with live OpenFDA + RxNorm data for personalised safety analysis</div>
+      <form id="step3Form">
+        <div class="form-group"><label>Known allergies (drugs/food)</label><textarea id="h-allergies" rows="2" placeholder="e.g. Penicillin, Sulfa, Codeine — or type None"></textarea><div class="error-msg" id="err-allergies"></div></div>
+        <div class="form-group"><label>Chronic diseases / conditions</label><textarea id="h-diseases" rows="2" placeholder="e.g. Hypertension, Diabetes, Kidney disease — or type None"></textarea><div class="error-msg" id="err-diseases"></div></div>
+        <div class="form-group"><label>Current medications (if any)</label><textarea id="h-meds" rows="2" placeholder="e.g. Metformin 500mg, Lisinopril 10mg"></textarea></div>
+        <button type="submit" id="btn-analyze">Run AI Analysis 🔬</button>
+      </form>
+      <div class="ai-pill" style="margin-top:16px">🧠 Phi-2 2.7B · OpenFDA labels · FDA FAERS adverse events · RxNorm interactions</div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div id="step-4" class="step-card" style="display:none;">
+      <h2>📊 Safety Report</h2>
+      <div id="result-hero" class="result-hero">
+        <div class="safety-score">
+          <div class="score-svg">
+            <svg width="100" height="100" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="8"/>
+              <circle id="score-arc" cx="60" cy="60" r="50" fill="none" stroke="white" stroke-width="8"
+                stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
+                transform="rotate(-90 60 60)"/>
+            </svg>
+          </div>
+          <div><div id="score-number" style="font-size: 2.5rem; font-weight:800;">0</div><div>Safety score</div></div>
+          <div>
+            <div id="result-badge" class="badge" style="background:white; color:#1f2937;">—</div>
+            <div id="result-verdict" style="margin-top:6px;">—</div>
+          </div>
+        </div>
+        <div id="result-patient" style="margin-top: 8px;"></div>
+        <div id="result-drug"></div>
+      </div>
+
+      <div id="flags-container"></div>
+
+      <h3 style="margin-top: 28px;">📅 AI-Generated Medication Schedule</h3>
+      <div id="schedule-grid" class="schedule-grid"></div>
+
+      <div class="flex-buttons" style="margin-top: 32px;">
+        <button id="resetAllBtn">🔄 New Prescription Check</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
